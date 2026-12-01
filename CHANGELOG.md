@@ -1,3 +1,17 @@
+## [2.3.0](https://github.com/geostyler/geostyler-lyrx-parser/compare/v2.2.0...v2.3.0) (2026-12-01)
+
+### Features
+
+* **#207:** add anchor and adapt calculation ([5f72ae0](https://github.com/geostyler/geostyler-lyrx-parser/commit/5f72ae0c6ff9a2a48f9c0dcf983217975fd3fc36)), closes [#207](https://github.com/geostyler/geostyler-lyrx-parser/issues/207)
+
+### Bug Fixes
+
+* ci release ([14eccdb](https://github.com/geostyler/geostyler-lyrx-parser/commit/14eccdb36ba7a21cb0701f0ca2c64248e25f3c83))
+* ci release ([a2aa048](https://github.com/geostyler/geostyler-lyrx-parser/commit/a2aa048c5e46012430a419c91365525542016e29))
+* ci release workflow ([4cf907e](https://github.com/geostyler/geostyler-lyrx-parser/commit/4cf907e837919bb3989637a3463d9f1ffe2b47d6))
+* release - use npx ([c55bfc3](https://github.com/geostyler/geostyler-lyrx-parser/commit/c55bfc3441c31cef54a193efb4dd2ac8f68e6cbd))
+* use geostyler shared ci workflows ([95e8b3e](https://github.com/geostyler/geostyler-lyrx-parser/commit/95e8b3eee90582dba4f4a618df841cb9bbdc4d3d))
+
 ## [2.2.0](https://github.com/geostyler/geostyler-lyrx-parser/compare/v2.1.0...v2.2.0) (2026-10-20)
 
 ### Features
