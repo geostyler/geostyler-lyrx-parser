@@ -13,8 +13,6 @@ permissions:
 jobs:
   release:
     uses: geostyler/workflows/.github/workflows/release.yml@v1.0.2
-    with:
-      release-method: action
     secrets:
       github-token: ${{ secrets.GITHUB_TOKEN }}
 
