@@ -16,7 +16,7 @@ jobs:
     with:
       release-method: action
     secrets:
-      github-token: ${{ secrets.GH_TOKEN }}
+      github-token: ${{ secrets.GITHUB_TOKEN }}
 
   notify-discord:
     needs: release
