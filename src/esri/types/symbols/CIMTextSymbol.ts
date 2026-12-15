@@ -30,7 +30,7 @@ export type GlyphHinting = 0 | 1 | 2;
 /**
  * Horizontal alignment types.
  */
-export type HorizontalAlignment = 0 | 1 | 2 | 3;
+export type HorizontalAlignment = "Left" | "Center" | "Right";
 /**
  * Specifies the type of line gap (line spacing) that is applied.
  */
@@ -57,7 +57,7 @@ export type TextReadingDirection = 0 | 1;
  * Vertical alignment types.
  *
  */
-export type VerticalAlignment = 0 | 1 | 2 | 3;
+export type VerticalAlignment = "Top" | "Center" | "Baseline" | "Bottom";
 /**
  * Vertical glyph orientation.
  *

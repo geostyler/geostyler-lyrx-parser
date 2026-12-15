@@ -1,4 +1,5 @@
 import {
+  AnchorType,
   Filter,
   GeoStylerNumberFunction,
   GeoStylerFunction,
@@ -39,6 +40,17 @@ import { CIMTextSymbol } from "./esri/types/symbols/index.ts";
 import { CIMBreaksRenderer } from "./esri/types/renderers/CIMBreaksRenderer.ts";
 import { CIMSimpleRenderer } from "./esri/types/renderers/CIMSimpleRenderer.ts";
 import { CIMMaplexRotationProperties } from "./esri/types/labeling/CIMMaplexRotationProperties.ts";
+import {
+  HorizontalAlignment,
+} from "./esri/types/symbols/CIMTextSymbol.ts";
+
+const alignmentToAnchor = (
+  horizontal?: HorizontalAlignment,
+): AnchorType => {
+  if (horizontal === "Center") return "center";
+  if (horizontal === "Right") return "right";
+  return "left";
+};
 
 const usedIcons: string[] = [];
 
@@ -261,7 +273,7 @@ const processLabelClass = (
 
   const symbolizer: Symbolizer = {
     kind: "Text",
-    anchor: "right",
+    anchor: alignmentToAnchor(textSymbol.horizontalAlignment),
     rotate: 0.0,
     color: color,
     font: [fontFamily],
@@ -467,11 +479,14 @@ const processScaleDenominator = (
     return null;
   }
   const scaleDenominator: { [key: string]: number } = {};
-  if (minimumScale !== undefined) {
+  if (minimumScale !== undefined && !isNaN(minimumScale)) {
     scaleDenominator.max = minimumScale;
   }
-  if (maximumScale !== undefined) {
+  if (maximumScale !== undefined && !isNaN(maximumScale)) {
     scaleDenominator.min = maximumScale;
+  }
+  if (Object.keys(scaleDenominator).length === 0) {
+    return null;
   }
   return scaleDenominator;
 };

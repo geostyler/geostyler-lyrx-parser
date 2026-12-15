@@ -53,7 +53,7 @@ describe("Parse layer with CIMSolidFill label symbol", () => {
     expect(rules.length).toEqual(2);
     const textSymbolizer = rules[1].symbolizers[0] as TextSymbolizer;
     expect(textSymbolizer.kind).toEqual("Text");
-    expect(textSymbolizer.anchor).toEqual("right");
+    expect(textSymbolizer.anchor).toEqual("left");
     expect(textSymbolizer.rotate).toEqual(0);
     expect(textSymbolizer.font).contain("Tahoma");
     expect(textSymbolizer.label).toEqual("{{name}}");
@@ -77,7 +77,7 @@ describe("Parse layer with halo label symbol", () => {
     expect(rules.length).toEqual(2);
     const textSymbolizer = rules[1].symbolizers[0] as TextSymbolizer;
     expect(textSymbolizer.kind).toEqual("Text");
-    expect(textSymbolizer.anchor).toEqual("right");
+    expect(textSymbolizer.anchor).toEqual("left");
     expect(textSymbolizer.rotate).toEqual(0);
     expect(textSymbolizer.font).contain("Tahoma");
     expect(textSymbolizer.label).toEqual("{{name}}");
