@@ -286,8 +286,8 @@ const processLabelClass = (
     labelClass.maplexLabelPlacementProperties?.labelStackingProperties
       ?.maximumNumberOfCharsPerLine;
   if (maxCharInLabel) {
-    // Empirical calculation.
-    symbolizer.wrap = maxCharInLabel * 2;
+    // Approximate pixel width: average character is ~0.5 * font height.
+    symbolizer.wrap = Math.round(maxCharInLabel * fontSize * 0.5);
   }
   const stdProperties = labelClass.standardLabelPlacementProperties;
   const stdPlacementType = stdProperties?.featureType;

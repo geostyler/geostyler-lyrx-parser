@@ -90,18 +90,17 @@ export const convertExpression = (
     return processRoundExpression(expression, toLowerCase, "");
   }
 
+  // Check for standalone Arcade string function calls.
+  const arcadeFunc = processArcadeStringFunction(expression, toLowerCase);
+  if (arcadeFunc) {
+    return arcadeFunc;
+  }
+
   if (expression.includes("+") || expression.includes("&")) {
-    const tokens = expression.includes("+")
-      ? expression.split("+")
-      : expression.split("&");
-    const parsedExpression = tokens.map((token) => {
-      token = token.trimStart().trimEnd();
-      if (token.includes("[")) {
-        return processPropertyName(token);
-      } else {
-        const literal = token.replaceAll('"', "");
-        return replaceNewLineExpression(literal, engine);
-      }
+    const tokens = splitConcatenation(expression);
+    const parsedExpression: (string | GeoStylerStringFunction)[] = tokens.map((token) => {
+      token = token.trim();
+      return processToken(token, toLowerCase, engine);
     });
     return {
       name: "strConcat",
@@ -255,6 +254,122 @@ export const processGeostylerBooleanFunction = (
     }
   }
   return null;
+};
+
+const splitConcatenation = (expression: string): string[] => {
+  const separator = expression.includes("+") ? "+" : "&";
+  return splitNested(expression, separator);
+};
+
+const processToken = (
+  token: string,
+  toLowerCase: boolean,
+  engine: LabelExpressionEngine,
+): string | GeoStylerStringFunction => {
+  const arcadeFunc = processArcadeStringFunction(token, toLowerCase);
+  if (arcadeFunc) {
+    return arcadeFunc;
+  }
+  if (token.includes("[")) {
+    return processPropertyName(token);
+  }
+  const literal = token.replaceAll('"', "");
+  return replaceNewLineExpression(literal, engine);
+};
+
+const processArcadeStringFunction = (
+  token: string,
+  toLowerCase: boolean,
+): GeoStylerStringFunction | null => {
+  const funcMatch = token.match(
+    /^(mid|left|upper|lower|trim|replace)\s*\((.+)\)$/i,
+  );
+  if (!funcMatch) {
+    return null;
+  }
+  const funcName = funcMatch[1].toLowerCase();
+  const innerArgs = splitNested(funcMatch[2], ",");
+
+  const resolveArg = (arg: string): string | Fproperty | GeoStylerStringFunction => {
+    arg = arg.trim();
+    const nested = processArcadeStringFunction(arg, toLowerCase);
+    if (nested) return nested;
+    if (arg.includes("[")) {
+      const field = arg.replace(/^\[/, "").replace(/\]$/, "");
+      return fieldToFProperty(field, toLowerCase);
+    }
+    return arg.replaceAll('"', "").replaceAll("'", "");
+  };
+
+  switch (funcName) {
+    case "mid": {
+      if (innerArgs.length < 3) return null;
+      const str = resolveArg(innerArgs[0]);
+      const start = Number(innerArgs[1].trim());
+      const length = Number(innerArgs[2].trim());
+      return {
+        name: "strSubstring",
+        args: [str, start, start + length],
+      };
+    }
+    case "left": {
+      if (innerArgs.length < 2) return null;
+      const str = resolveArg(innerArgs[0]);
+      const length = Number(innerArgs[1].trim());
+      return {
+        name: "strSubstring",
+        args: [str, 0, length],
+      };
+    }
+    case "upper": {
+      if (innerArgs.length < 1) return null;
+      const str = resolveArg(innerArgs[0]);
+      return { name: "strToUpperCase", args: [str] };
+    }
+    case "lower": {
+      if (innerArgs.length < 1) return null;
+      const str = resolveArg(innerArgs[0]);
+      return { name: "strToLowerCase", args: [str] };
+    }
+    case "trim": {
+      if (innerArgs.length < 1) return null;
+      const str = resolveArg(innerArgs[0]);
+      return { name: "strTrim", args: [str] };
+    }
+    case "replace": {
+      if (innerArgs.length < 3) return null;
+      const str = resolveArg(innerArgs[0]);
+      const search = resolveArg(innerArgs[1]);
+      const replacement = resolveArg(innerArgs[2]);
+      return { name: "strReplace", args: [str, search, replacement, true] };
+    }
+    default:
+      return null;
+  }
+};
+
+const splitNested = (str: string, separator: string): string[] => {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "(") {
+      depth++;
+      current += ch;
+    } else if (ch === ")") {
+      depth--;
+      current += ch;
+    } else if (ch === separator && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  parts.push(current);
+  return parts;
 };
 
 const replaceNewLineExpression = (
