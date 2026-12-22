@@ -1,6 +1,8 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { ReadStyleResult, TextSymbolizer } from "geostyler-style";
 import { loadGeostylerStyle } from "./testUtils.ts";
+import { convertExpression } from "../src/expressions.ts";
+import { LabelExpressionEngine } from "../src/esri/types/index.ts";
 
 describe("Parse lyrx with sql expression", () => {
   let geostylerStyle: ReadStyleResult;
@@ -133,5 +135,70 @@ describe("Parse lyrx with rounding in label expression", () => {
     const textSymbolizer = rules[1].symbolizers[0] as TextSymbolizer;
     expect(textSymbolizer.kind).toEqual("Text");
     expect(textSymbolizer.label).toEqual(expectedLabel);
+  });
+});
+
+describe("Arcade if-then-else expression", () => {
+  it("should handle Arcade if-then with round()", () => {
+    const result = convertExpression(
+      "if ($feature.EMPFTE_ha > 0) {\n   return round($feature.EMPFTE_ha, 1)}",
+      LabelExpressionEngine.Arcade,
+      true,
+    );
+    expect(result).toEqual({
+      name: "if_then_else",
+      args: [
+        {
+          name: "greaterThan",
+          args: [{ name: "property", args: ["empfte_ha"] }, 0],
+        },
+        {
+          name: "numberFormat",
+          args: ["#.#", { name: "property", args: ["empfte_ha"] }, ""],
+        },
+        "",
+      ],
+    });
+  });
+
+  it("should handle Arcade if-else with less-than condition", () => {
+    const result = convertExpression(
+      "if ($feature.DWV_BP < 500) {\n  return \"< 500\"\n}\nelse {\n  return Round($feature.DWV_BP,0)\n}",
+      LabelExpressionEngine.Arcade,
+      true,
+    );
+    expect(result).toEqual({
+      name: "if_then_else",
+      args: [
+        {
+          name: "lessThan",
+          args: [{ name: "property", args: ["dwv_bp"] }, 500],
+        },
+        "<\u00A0500",
+        {
+          name: "numberFormat",
+          args: ["#", { name: "property", args: ["dwv_bp"] }, ""],
+        },
+      ],
+    });
+  });
+
+  it("should convert bare property in else to Fproperty", () => {
+    const result = convertExpression(
+      "if ($feature.DWV_BP < 500) {\n  return \"< 500\"\n}\nelse {\n  return $feature.DWV_BP\n}",
+      LabelExpressionEngine.Arcade,
+      true,
+    );
+    expect(result).toEqual({
+      name: "if_then_else",
+      args: [
+        {
+          name: "lessThan",
+          args: [{ name: "property", args: ["dwv_bp"] }, 500],
+        },
+        "<\u00A0500",
+        { name: "property", args: ["dwv_bp"] },
+      ],
+    });
   });
 });

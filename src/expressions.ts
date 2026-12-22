@@ -63,23 +63,26 @@ export const convertExpression = (
   }
 
   // Handle if-then-else expressions.
-  const regex = /\[\s*if\s*\(([^)]+)\)\s*{([^}]*)}\s*\]/is;
-  const match = expression.match(regex);
-  if (match) {
-    const condition = match[1];
-    const thenPart = match[2];
-    const elsePart =
-      match.length === 4 ? convertArcadeExpression(match[3]) : "";
-
+  // VBScript: [if (condition) {then}]
+  // Arcade:   if (condition) {\n return then}
+  const ifMatch = matchIfExpression(expression);
+  if (ifMatch) {
     const booleanFunction = processGeostylerBooleanFunction(
-      condition,
+      ifMatch.condition,
       toLowerCase,
     );
     if (booleanFunction) {
-      const processedThen = convertExpression(thenPart, engine, toLowerCase);
+      const processedThen = templateToFProperty(
+        convertExpression(ifMatch.thenPart, engine, toLowerCase), toLowerCase,
+      );
+      const processedElse = ifMatch.elsePart
+        ? templateToFProperty(
+            convertExpression(ifMatch.elsePart, engine, toLowerCase), toLowerCase,
+          )
+        : "";
       return {
         name: "if_then_else",
-        args: [booleanFunction, processedThen, elsePart],
+        args: [booleanFunction, processedThen, processedElse],
       } as unknown as GeoStylerStringFunction;
     }
     return processPropertyName(expression);
@@ -130,9 +133,21 @@ export const convertWhereClause = (
     const tokens = clause.split("<>").map((t) => t.trim());
     return getSimpleFilter("!=", tokens[0], tokens[1], toLowerCase);
   }
+  if (clause.includes(">=")) {
+    const tokens = clause.split(">=").map((t) => t.trim());
+    return getSimpleFilter(">=", tokens[0], tokens[1], toLowerCase);
+  }
+  if (clause.includes("<=")) {
+    const tokens = clause.split("<=").map((t) => t.trim());
+    return getSimpleFilter("<=", tokens[0], tokens[1], toLowerCase);
+  }
   if (clause.includes(">")) {
     const tokens = clause.split(">").map((t) => t.trim());
     return getSimpleFilter(">", tokens[0], tokens[1], toLowerCase);
+  }
+  if (clause.includes("<")) {
+    const tokens = clause.split("<").map((t) => t.trim());
+    return getSimpleFilter("<", tokens[0], tokens[1], toLowerCase);
   }
   if (clause.toLowerCase().includes(" in ")) {
     clause = clause.replace(" IN ", " in ");
@@ -253,7 +268,72 @@ export const processGeostylerBooleanFunction = (
         args: [fProperty, value],
       };
     }
+
+    if (whereClause[0] === ">=") {
+      return {
+        name: "greaterThanOrEqualTo",
+        args: [fProperty, value],
+      };
+    }
+
+    if (whereClause[0] === "<=") {
+      return {
+        name: "lessThanOrEqualTo",
+        args: [fProperty, value],
+      };
+    }
   }
+  return null;
+};
+
+const templateToFProperty = (
+  expr: string | GeoStylerStringFunction,
+  toLowerCase: boolean,
+): string | GeoStylerStringFunction | Fproperty => {
+  if (typeof expr === "string") {
+    const match = expr.match(/^{{(.+)}}$/);
+    if (match) {
+      return fieldToFProperty(match[1], toLowerCase);
+    }
+  }
+  return expr;
+};
+
+interface IfMatch {
+  condition: string;
+  thenPart: string;
+  elsePart: string;
+}
+
+const matchIfExpression = (expression: string): IfMatch | null => {
+  // VBScript style: [if (condition) {then}]
+  const vbMatch = expression.match(
+    /\[\s*if\s*\(([^)]+)\)\s*{([^}]*)}\s*\]/is,
+  );
+  if (vbMatch) {
+    return {
+      condition: vbMatch[1],
+      thenPart: vbMatch[2],
+      elsePart: vbMatch.length === 4 ? convertArcadeExpression(vbMatch[3]) : "",
+    };
+  }
+  // Arcade style: if (condition) { return then } else { return else }
+  const arcadeMatch = expression.match(
+    /^\s*if\s*\((.+?)\)\s*\{([\s\S]*?)\}\s*(?:else\s*\{([\s\S]*)\}\s*)?$/i,
+  );
+  if (arcadeMatch) {
+    const stripReturn = (s: string) =>
+      s.replace(/^\s*return\s+/i, "")
+        .trim()
+        .replace(/^"(.*)"$/, "$1")
+        .replace(/^'(.*)'$/, "$1");
+    return {
+      condition: arcadeMatch[1],
+      thenPart: stripReturn(arcadeMatch[2]),
+      elsePart: arcadeMatch[3] ? stripReturn(arcadeMatch[3]) : "",
+    };
+  }
+
   return null;
 };
 
