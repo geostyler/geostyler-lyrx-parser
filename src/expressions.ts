@@ -273,7 +273,7 @@ const processToken = (
   if (token.includes("[")) {
     return processPropertyName(token);
   }
-  const literal = token.replaceAll('"', "");
+  const literal = token.replaceAll("\"", "");
   return replaceNewLineExpression(literal, engine);
 };
 
@@ -293,17 +293,21 @@ const processArcadeStringFunction = (
   const resolveArg = (arg: string): string | Fproperty | GeoStylerStringFunction => {
     arg = arg.trim();
     const nested = processArcadeStringFunction(arg, toLowerCase);
-    if (nested) return nested;
+    if (nested) {
+      return nested;
+    }
     if (arg.includes("[")) {
       const field = arg.replace(/^\[/, "").replace(/\]$/, "");
       return fieldToFProperty(field, toLowerCase);
     }
-    return arg.replaceAll('"', "").replaceAll("'", "");
+    return arg.replaceAll("\"", "").replaceAll("'", "");
   };
 
   switch (funcName) {
     case "mid": {
-      if (innerArgs.length < 3) return null;
+      if (innerArgs.length < 3) {
+        return null;
+      }
       const str = resolveArg(innerArgs[0]);
       const start = Number(innerArgs[1].trim());
       const length = Number(innerArgs[2].trim());
@@ -313,7 +317,9 @@ const processArcadeStringFunction = (
       };
     }
     case "left": {
-      if (innerArgs.length < 2) return null;
+      if (innerArgs.length < 2) {
+        return null;
+      }
       const str = resolveArg(innerArgs[0]);
       const length = Number(innerArgs[1].trim());
       return {
@@ -322,22 +328,30 @@ const processArcadeStringFunction = (
       };
     }
     case "upper": {
-      if (innerArgs.length < 1) return null;
+      if (innerArgs.length < 1) {
+        return null;
+      }
       const str = resolveArg(innerArgs[0]);
       return { name: "strToUpperCase", args: [str] };
     }
     case "lower": {
-      if (innerArgs.length < 1) return null;
+      if (innerArgs.length < 1) {
+        return null;
+      }
       const str = resolveArg(innerArgs[0]);
       return { name: "strToLowerCase", args: [str] };
     }
     case "trim": {
-      if (innerArgs.length < 1) return null;
+      if (innerArgs.length < 1) {
+        return null;
+      }
       const str = resolveArg(innerArgs[0]);
       return { name: "strTrim", args: [str] };
     }
     case "replace": {
-      if (innerArgs.length < 3) return null;
+      if (innerArgs.length < 3) {
+        return null;
+      }
       const str = resolveArg(innerArgs[0]);
       const search = resolveArg(innerArgs[1]);
       const replacement = resolveArg(innerArgs[2]);
